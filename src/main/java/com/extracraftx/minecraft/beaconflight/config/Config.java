@@ -11,11 +11,15 @@ import com.google.gson.GsonBuilder;
 import org.apache.logging.log4j.Level;
 
 import net.minecraft.item.Item;
+import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.registry.Registry;
 
 public class Config{
     public static Config INSTANCE = new Config();
+
+    public static Config get() {
+        return INSTANCE;
+    }
 
     private static final File configDir = new File("config");
     private static final File configFile = new File("config/" + BeaconFlight.MOD_ID + "_config.json");
@@ -64,24 +68,38 @@ public class Config{
             BeaconFlight.log(Level.WARN, "Error loading config, using default values.");
         }
         INSTANCE.generateTransients();
+        BeaconFlight.log(Level.INFO, "Active config: " + INSTANCE.describeActiveRequirements());
     }
 
     public static void saveConfigs(){
         try{
             configDir.mkdirs();
+            INSTANCE.generateTransients();
             FileWriter fw = new FileWriter(configFile);
             fw.append(gson.toJson(INSTANCE));
             fw.close();
             BeaconFlight.log(Level.INFO, "Config saved.");
+            BeaconFlight.log(Level.INFO, "Active config: " + INSTANCE.describeActiveRequirements());
         }catch(Exception e){
             BeaconFlight.log(Level.ERROR, "Error saving config");
         }
     }
 
     private void generateTransients(){
+        mainHand = null;
+        offHand = null;
+        anyHand = null;
+        head = null;
+        chest = null;
+        legs = null;
+        feet = null;
+        advancements = new Identifier[0];
+        log = null;
+        if(advancementsRequired == null)
+            advancementsRequired = new String[0];
         advancements = new Identifier[advancementsRequired.length];
         for(int i = 0; i < advancements.length; i++){
-            advancements[i] = new Identifier(advancementsRequired[i]);
+            advancements[i] = Identifier.of(advancementsRequired[i]);
         }
         if(mainHandItem != null)
             mainHand = getItem(mainHandItem);
@@ -97,10 +115,49 @@ public class Config{
             legs = getItem(legsItem);
         if(feetItem != null)
             feet = getItem(feetItem);
+        if(logLevel == null)
+            logLevel = "INFO";
         log = Level.getLevel(logLevel);
     }
 
+    public String describeActiveRequirements() {
+        return "minBeaconLevel=" + minBeaconLevel
+                + ", mainHand=" + describeItem(mainHandItem)
+                + ", offHand=" + describeItem(offHandItem)
+                + ", anyHand=" + describeItem(anyHandItem)
+                + ", head=" + describeItem(headItem)
+                + ", chest=" + describeItem(chestItem)
+                + ", legs=" + describeItem(legsItem)
+                + ", feet=" + describeItem(feetItem)
+                + ", advancements=" + describeAdvancements()
+                + ", xpDrainRate=" + xpDrainRate
+                + ", flightLingerTime=" + flightLingerTime
+                + ", slowFallingTime=" + slowFallingTime
+                + ", logLevel=" + logLevel;
+    }
+
+    private static String describeItem(String itemId) {
+        return itemId == null || itemId.isBlank() ? "<none>" : itemId;
+    }
+
+    private String describeAdvancements() {
+        if (advancementsRequired == null || advancementsRequired.length == 0) {
+            return "<none>";
+        }
+        return String.join(", ", advancementsRequired);
+    }
+
     private static Item getItem(String id){
-        return Registry.ITEM.get(new Identifier(id));
+        Identifier identifier = Identifier.tryParse(id);
+        return identifier == null ? null : findItem(identifier);
+    }
+
+    public static Item findItem(Identifier identifier) {
+        for (Item item : Registries.ITEM) {
+            if (identifier.equals(Registries.ITEM.getId(item))) {
+                return item;
+            }
+        }
+        return null;
     }
 }

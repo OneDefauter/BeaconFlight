@@ -2,62 +2,128 @@
 
 ![BeaconFlight icon](src/main/resources/assets/beaconflight/icon-medium.png?raw=true)
 
-This is a server-side only mod (works with unmodded clients!) which allows beacons to grant creative flight to players when certain configurable conditions are met. 
+BeaconFlight lets active beacons grant creative-style flight when configurable conditions are met.
 
-***Note:*** *Although this is a server-side mod, it can still be used in single player on clients*
+The gameplay logic is server-side, so it works on dedicated servers with unmodded clients. The same jar can also be used in singleplayer. If you install Mod Menu and Cloth Config on the client, the mod exposes an in-game config screen as well.
 
-## Behaviour
-By default, the mod requires the beacon to be an activated level 4 beacon (i.e. a max level beacon with an effect active) and requires the player to have the "Sky's the Limit" advancement unlocked. If both these conditions are met, the player will be able to fly when within range of the beacon.\
-If the player goes out of range of the beacon, the flight will last the same amount of time as the potion effects. Once the flight expires, the player will be given the Slow Falling effect for 10s, allowing them to glide back down safely.
+## Compatibility
+
+- Minecraft `1.21` through `1.21.11`
+- Fabric Loader `0.15.11+`
+- Java `21+`
+- Fabric API required
+- Mod Menu optional
+- Cloth Config optional
+
+## How It Works
+
+- The beacon must be active and have a primary effect selected.
+- By default, BeaconFlight requires a level 4 beacon and the `minecraft:end/elytra` advancement.
+- While the player stays in range and meets all configured requirements, flight is allowed.
+- When the player leaves range, flight can linger for a configurable amount of time.
+- When flight is removed while the player is airborne, Slow Falling can be applied automatically.
+
+## Installation
+
+1. Install Fabric Loader and Fabric API for your target Minecraft version.
+2. Place the BeaconFlight jar in the `mods` folder.
+3. On a dedicated server, only the server needs the mod for flight to work.
+4. In singleplayer, install the jar normally on the client.
+5. Start the game or server once to generate the config file.
+
+The config file is created at:
+
+`config/beaconflight_config.json`
 
 ## Configuration
-This is all configurable, along with requiring the player to have certain items equipped or held, or to use XP as fuel. Here are all the config options:
 
-* `minBeaconLevel` specifies the minimum level the beacon must be to grant this effect (must be an integer)
-* `mainHandItem` specifies the item, if any, which needs to be held in the player's main hand
-* `offHandItem` specifies the item, if any, which needs to be held in the player's off hand
-* `anyHandItem` specifies an item, if any, which needs to be held in one of the player's hands
-* `headItem` specifies the item, if any, which must be worn on the player's head
-* `chestItem` specifies the item, if any, which must be worn on the player's chest
-* `legsItem` specifies the item, if any, which must be worn on the player's legs
-* `feetItem` specifies the item, if any, which must be worn on the player's feet
-* `advancementsRequired` specifies the list of advancements that the player must have unlocked*
-* `xpDrainRaite` specifies the amount of XP to use per tick of flight (0.25 works well) **(v1.1+)**
-* `flightLingerTime` specifies how long the flight lasts when not in range (must be an integer)**
-* `slowFallingTime` specifies how long the Slow Falling effect is given for after flight is lost (must be an integer)
-* `logLevel` specifies the level of logging in the console, can be `INFO`, `WARN`, `ERROR` or `OFF`
+You can edit the JSON file directly, or use the Mod Menu config screen if Mod Menu and Cloth Config are installed.
 
-\* The id of the advancements is required. This can be found in the in-game autocomplete for the advancement command, or a full list with descriptions may be found on the [Minecraft wiki](https://minecraft.gamepedia.com/Advancements#List_of_advancements).
+Available options:
 
-** A flightLingerTime of 0 gives the same time as the effects for that beacon level. The time should also be more than 4 seconds if custom, as beacons only apply their effects every 4 seconds.
+- `minBeaconLevel`: minimum beacon pyramid level required. Valid values are `1` to `4`.
+- `mainHandItem`: required item in the player's main hand, or `null`.
+- `offHandItem`: required item in the player's off hand, or `null`.
+- `anyHandItem`: required item in either hand, or `null`.
+- `headItem`: required helmet item, or `null`.
+- `chestItem`: required chest item, or `null`.
+- `legsItem`: required leggings item, or `null`.
+- `feetItem`: required boots item, or `null`.
+- `advancementsRequired`: list of advancement ids the player must have completed.
+- `xpDrainRate`: XP drained per second of active flight. Use `0.0` to disable XP drain.
+- `flightLingerTime`: custom linger duration in ticks after the player leaves beacon range. Use `0` to reuse the normal beacon effect duration.
+- `slowFallingTime`: Slow Falling duration in seconds after flight is lost.
+- `logLevel`: BeaconFlight log level. Useful values are `INFO`, `DEBUG`, `TRACE`, `ALL`, and `OFF`.
 
-### Example 
-The following is an example config that requires a max level beacon, requires the player to hold feathers in both hands and have equipped full diamond armour and have the "Sky's the Limit" and "Return to Sender" advancements. It will grant flight for the same amount of time as the potion effects, will use 0.25 XP per tick of flight and gives 10 seconds of Slow Falling upon losing flight:
+Notes:
+
+- Item fields must use item ids such as `minecraft:diamond_chestplate`.
+- Advancement fields must use advancement ids such as `minecraft:end/elytra`.
+- Resetting the config returns the default requirements, which are not a minimal test setup.
+
+Default config:
+
 ```json
 {
   "minBeaconLevel": 4,
-  "mainHandItem": "minecraft:feather",
-  "offHandItem": "minecraft:feather",
+  "mainHandItem": null,
+  "offHandItem": null,
   "anyHandItem": null,
-  "headItem": "minecraft:diamond_helmet",
-  "chestItem": "minecraft:diamond_chestplate",
-  "legsItem": "minecraft:diamond_leggings",
-  "feetItem": "minecraft:diamond_boots",
+  "headItem": null,
+  "chestItem": null,
+  "legsItem": null,
+  "feetItem": null,
   "advancementsRequired": [
-    "minecraft:end/elytra",
-    "minecraft:nether/return_to_sender"
+    "minecraft:end/elytra"
   ],
-  "xpDrainRate": 0.25,
+  "xpDrainRate": 0.0,
   "flightLingerTime": 0,
   "slowFallingTime": 10,
   "logLevel": "INFO"
 }
 ```
-The config file is present in a folder called "config" in the same directory as Minecraft, which is the server directory in case of a dedicated server, or .minecraft in case of the client (it will be in the same place as the mods folder). It is called `beaconflight_config.json`.
 
-If the file doesn't exist, the mod will create a default file upon startup.
+Minimal config for testing:
 
- 
+```json
+{
+  "minBeaconLevel": 1,
+  "mainHandItem": null,
+  "offHandItem": null,
+  "anyHandItem": null,
+  "headItem": null,
+  "chestItem": null,
+  "legsItem": null,
+  "feetItem": null,
+  "advancementsRequired": [],
+  "xpDrainRate": 0.0,
+  "flightLingerTime": 0,
+  "slowFallingTime": 10,
+  "logLevel": "ALL"
+}
+```
+
+## Troubleshooting
+
+- If flight does not activate, make sure the beacon is actually active and has a primary effect selected.
+- If you used "reset" in the config UI, remember that the defaults still require a level 4 beacon and the Elytra advancement.
+- Set `logLevel` to `ALL` to get grant and deny messages in the game log.
+- If you want a clean test, remove all item requirements, clear `advancementsRequired`, and set `minBeaconLevel` to match your beacon.
+
+## Building From Source
+
+Use the Gradle wrapper:
+
+```powershell
+.\gradlew.bat build
+```
+
+The built jar is written to:
+
+`build/libs/`
 
 ## Credits
-Thanks to [@xAlicatt](https://minecraft.curseforge.com/members/xalicatt) for the ideas, commissioning the mod, and for testing!
+
+- Original mod: [ExtraCrafTX/BeaconFlight](https://github.com/ExtraCrafTX/BeaconFlight)
+- Original author: [ExtraCrafTX](https://github.com/ExtraCrafTX)
+- Thanks to [@xAlicatt](https://minecraft.curseforge.com/members/xalicatt) for the original idea, commissioning the mod, and testing.
