@@ -8,9 +8,9 @@ The gameplay logic is server-side, so it works on dedicated servers with unmodde
 
 ## Compatibility
 
-- Minecraft `1.21` through `1.21.11`
-- Fabric Loader `0.15.11+`
-- Java `21+`
+- Minecraft `26.1` through `26.1.x`
+- Fabric Loader `0.19.2+`
+- Java `25+`
 - Fabric API required
 - Mod Menu optional
 - Cloth Config optional

@@ -14,7 +14,7 @@ public class BeaconFlight implements ModInitializer{
 
     public static final String MOD_ID = "beaconflight";
     public static final String MOD_NAME = "BeaconFlight";
-    public static final String MOD_VER = "1.3.7+mc1.21";
+    public static final String MOD_VER = "1.3.8+mc26.1";
 
     public static Logger LOGGER = LogManager.getLogger();
 

@@ -3,18 +3,18 @@ package com.extracraftx.minecraft.beaconflight.mixin;
 import com.extracraftx.minecraft.beaconflight.compat.PlayerModeCompat;
 import com.extracraftx.minecraft.beaconflight.events.EventHandler;
 import com.extracraftx.minecraft.beaconflight.interfaces.FlyEffectable;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerAbilities;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.world.GameMode;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Abilities;
+import net.minecraft.world.level.GameType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(ServerPlayerEntity.class)
+@Mixin(ServerPlayer.class)
 public abstract class ServerPlayerEntityMixin implements FlyEffectable {
     private static final int XP_DRAIN_INTERVAL_TICKS = EventHandler.DEFAULT_TICKS_PER_SECOND;
 
@@ -32,9 +32,9 @@ public abstract class ServerPlayerEntityMixin implements FlyEffectable {
 
     @Override
     public void disallowFlight() {
-        ServerPlayerEntity player = self();
-        PlayerAbilities abilities = player.getAbilities();
-        boolean shouldGiveSlowFalling = abilities.flying || !player.isOnGround();
+        ServerPlayer player = self();
+        Abilities abilities = player.getAbilities();
+        boolean shouldGiveSlowFalling = abilities.flying || !player.onGround();
 
         flyTicksLeft = 0;
         xpDrainTicks = 0;
@@ -44,12 +44,12 @@ public abstract class ServerPlayerEntityMixin implements FlyEffectable {
             return;
         }
 
-        abilities.allowFlying = false;
+        abilities.mayfly = false;
         abilities.flying = false;
-        player.sendAbilitiesUpdate();
+        player.onUpdateAbilities();
         if (shouldGiveSlowFalling && com.extracraftx.minecraft.beaconflight.config.Config.INSTANCE.slowFallingTime > 0) {
-            player.addStatusEffect(new StatusEffectInstance(
-                    StatusEffects.SLOW_FALLING,
+            player.addEffect(new MobEffectInstance(
+                    MobEffects.SLOW_FALLING,
                     com.extracraftx.minecraft.beaconflight.config.Config.INSTANCE.slowFallingTime * EventHandler.DEFAULT_TICKS_PER_SECOND
             ));
         }
@@ -57,9 +57,9 @@ public abstract class ServerPlayerEntityMixin implements FlyEffectable {
 
     @Override
     public void tickFlight() {
-        ServerPlayerEntity player = self();
+        ServerPlayer player = self();
         if (flyTicksLeft <= 0) {
-            if (!PlayerModeCompat.isCreativeOrSpectator(player) && player.getAbilities().allowFlying) {
+            if (!PlayerModeCompat.isCreativeOrSpectator(player) && player.getAbilities().mayfly) {
                 disallowFlight();
             }
             return;
@@ -82,7 +82,7 @@ public abstract class ServerPlayerEntityMixin implements FlyEffectable {
             return;
         }
 
-        PlayerAbilities abilities = player.getAbilities();
+        Abilities abilities = player.getAbilities();
         enableFlight(false);
 
         float xpDrainRate = com.extracraftx.minecraft.beaconflight.config.Config.INSTANCE.xpDrainRate;
@@ -94,7 +94,7 @@ public abstract class ServerPlayerEntityMixin implements FlyEffectable {
                     xpCounter += xpDrainRate;
                     int xpToDrain = (int) Math.floor(xpCounter);
                     if (xpToDrain > 0) {
-                        player.addExperience(-xpToDrain);
+                        player.giveExperiencePoints(-xpToDrain);
                         xpCounter -= xpToDrain;
                     }
                     if (!hasFlightFuel()) {
@@ -123,15 +123,15 @@ public abstract class ServerPlayerEntityMixin implements FlyEffectable {
         EventHandler.onPlayerTick(this);
     }
 
-    @Inject(method = "changeGameMode", at = @At("RETURN"))
-    private void onChangeGameMode(GameMode gameMode, CallbackInfoReturnable<Boolean> info) {
+    @Inject(method = "setGameMode", at = @At("RETURN"))
+    private void onChangeGameMode(GameType gameMode, CallbackInfoReturnable<Boolean> info) {
         if (info.getReturnValue()) {
             EventHandler.onSetGameMode(gameMode, this);
         }
     }
 
     private boolean hasFlightFuel() {
-        ServerPlayerEntity player = self();
+        ServerPlayer player = self();
         return com.extracraftx.minecraft.beaconflight.config.Config.INSTANCE.xpDrainRate <= 0
                 || player.totalExperience > 0
                 || player.experienceLevel > 0
@@ -139,20 +139,20 @@ public abstract class ServerPlayerEntityMixin implements FlyEffectable {
     }
 
     private void enableFlight(boolean setFlying) {
-        ServerPlayerEntity player = self();
-        PlayerAbilities abilities = player.getAbilities();
-        boolean changed = !abilities.allowFlying;
-        abilities.allowFlying = true;
+        ServerPlayer player = self();
+        Abilities abilities = player.getAbilities();
+        boolean changed = !abilities.mayfly;
+        abilities.mayfly = true;
         if (setFlying) {
             changed |= !abilities.flying;
             abilities.flying = true;
         }
         if (changed) {
-            player.sendAbilitiesUpdate();
+            player.onUpdateAbilities();
         }
     }
 
-    private ServerPlayerEntity self() {
-        return (ServerPlayerEntity) (Object) this;
+    private ServerPlayer self() {
+        return (ServerPlayer) (Object) this;
     }
 }

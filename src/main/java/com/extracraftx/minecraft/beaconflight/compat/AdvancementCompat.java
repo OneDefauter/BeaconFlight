@@ -1,37 +1,36 @@
 package com.extracraftx.minecraft.beaconflight.compat;
 
 import java.lang.reflect.Method;
-
-import net.minecraft.advancement.AdvancementEntry;
-import net.minecraft.advancement.PlayerAdvancementTracker;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.ServerAdvancementLoader;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
+import net.minecraft.server.PlayerAdvancements;
+import net.minecraft.server.ServerAdvancementManager;
+import net.minecraft.server.level.ServerPlayer;
 
 public final class AdvancementCompat {
-    private static final Method GET_SERVER_METHOD = findMethod(ServerPlayerEntity.class, MinecraftServer.class);
-    private static final Method GET_ADVANCEMENT_TRACKER_METHOD = findMethod(ServerPlayerEntity.class, PlayerAdvancementTracker.class);
-    private static final Method GET_ADVANCEMENT_LOADER_METHOD = findMethod(MinecraftServer.class, ServerAdvancementLoader.class);
-    private static final Method GET_ADVANCEMENT_METHOD = findMethod(ServerAdvancementLoader.class, AdvancementEntry.class, Identifier.class);
+    private static final Method GET_SERVER_METHOD = findMethod(ServerPlayer.class, MinecraftServer.class);
+    private static final Method GET_ADVANCEMENT_TRACKER_METHOD = findMethod(ServerPlayer.class, PlayerAdvancements.class);
+    private static final Method GET_ADVANCEMENT_LOADER_METHOD = findMethod(MinecraftServer.class, ServerAdvancementManager.class);
+    private static final Method GET_ADVANCEMENT_METHOD = findMethod(ServerAdvancementManager.class, AdvancementHolder.class, Identifier.class);
 
     private AdvancementCompat() {
     }
 
-    public static ServerAdvancementLoader getAdvancementLoader(ServerPlayerEntity player) {
+    public static ServerAdvancementManager getAdvancementLoader(ServerPlayer player) {
         MinecraftServer server = getServer(player);
-        return server == null ? null : invoke(server, GET_ADVANCEMENT_LOADER_METHOD, ServerAdvancementLoader.class);
+        return server == null ? null : invoke(server, GET_ADVANCEMENT_LOADER_METHOD, ServerAdvancementManager.class);
     }
 
-    public static PlayerAdvancementTracker getAdvancementTracker(ServerPlayerEntity player) {
+    public static PlayerAdvancements getAdvancementTracker(ServerPlayer player) {
         try {
-            return player.getAdvancementTracker();
+            return player.getAdvancements();
         } catch (NoSuchMethodError error) {
-            return invoke(player, GET_ADVANCEMENT_TRACKER_METHOD, PlayerAdvancementTracker.class);
+            return invoke(player, GET_ADVANCEMENT_TRACKER_METHOD, PlayerAdvancements.class);
         }
     }
 
-    public static AdvancementEntry getAdvancement(ServerAdvancementLoader loader, Identifier id) {
+    public static AdvancementHolder getAdvancement(ServerAdvancementManager loader, Identifier id) {
         if (loader == null) {
             return null;
         }
@@ -39,13 +38,13 @@ public final class AdvancementCompat {
         try {
             return loader.get(id);
         } catch (NoSuchMethodError error) {
-            return invoke(loader, GET_ADVANCEMENT_METHOD, AdvancementEntry.class, id);
+            return invoke(loader, GET_ADVANCEMENT_METHOD, AdvancementHolder.class, id);
         }
     }
 
-    private static MinecraftServer getServer(ServerPlayerEntity player) {
+    private static MinecraftServer getServer(ServerPlayer player) {
         try {
-            return player.getServer();
+            return player.level().getServer();
         } catch (NoSuchMethodError error) {
             return invoke(player, GET_SERVER_METHOD, MinecraftServer.class);
         }

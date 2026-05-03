@@ -2,20 +2,20 @@ package com.extracraftx.minecraft.beaconflight.client;
 
 import com.extracraftx.minecraft.beaconflight.config.Config;
 import me.shedaniel.clothconfig2.gui.entries.StringListListEntry;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.AdvancementNode;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.ServerAdvancementManager;
+import net.minecraft.world.item.Item;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
-import net.minecraft.advancement.AdvancementEntry;
-import net.minecraft.advancement.PlacedAdvancement;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.item.Item;
-import net.minecraft.registry.Registries;
-import net.minecraft.server.ServerAdvancementLoader;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import me.shedaniel.clothconfig2.gui.entries.DropdownBoxEntry;
 
 import java.util.ArrayList;
@@ -45,47 +45,47 @@ public final class BeaconFlightClothConfigScreen {
 
         ConfigBuilder builder = ConfigBuilder.create()
                 .setParentScreen(parent)
-                .setTitle(Text.literal("BeaconFlight"))
+                .setTitle(Component.literal("BeaconFlight"))
                 .setSavingRunnable(Config::saveConfigs);
 
         ConfigEntryBuilder entryBuilder = builder.entryBuilder();
 
-        ConfigCategory general = builder.getOrCreateCategory(Text.literal("General"));
-        general.addEntry(entryBuilder.startSelector(Text.literal("Minimum Beacon Level"), BEACON_LEVEL_OPTIONS, clampBeaconLevel(config.minBeaconLevel))
+        ConfigCategory general = builder.getOrCreateCategory(Component.literal("General"));
+        general.addEntry(entryBuilder.startSelector(Component.literal("Minimum Beacon Level"), BEACON_LEVEL_OPTIONS, clampBeaconLevel(config.minBeaconLevel))
                 .setDefaultValue(defaults.minBeaconLevel)
-                .setNameProvider(level -> Text.literal(Integer.toString(level)))
-                .setTooltip(Text.literal("Lowest beacon pyramid level that can grant flight."))
+                .setNameProvider(level -> Component.literal(Integer.toString(level)))
+                .setTooltip(Component.literal("Lowest beacon pyramid level that can grant flight."))
                 .setSaveConsumer(value -> config.minBeaconLevel = value)
                 .build());
-        general.addEntry(entryBuilder.startFloatField(Text.literal("XP Drain Rate"), config.xpDrainRate)
+        general.addEntry(entryBuilder.startFloatField(Component.literal("XP Drain Rate"), config.xpDrainRate)
                 .setDefaultValue(defaults.xpDrainRate)
                 .setMin(0.0F)
-                .setTooltip(Text.literal("XP drained every second of active flight. Use 0 to disable XP drain."))
+                .setTooltip(Component.literal("XP drained every second of active flight. Use 0 to disable XP drain."))
                 .setSaveConsumer(value -> config.xpDrainRate = value)
                 .build());
-        general.addEntry(entryBuilder.startIntField(Text.literal("Flight Linger Time"), config.flightLingerTime)
+        general.addEntry(entryBuilder.startIntField(Component.literal("Flight Linger Time"), config.flightLingerTime)
                 .setDefaultValue(defaults.flightLingerTime)
                 .setMin(0)
                 .setTooltip(
-                        Text.literal("Ticks of flight after leaving the beacon range."),
-                        Text.literal("Use 0 to reuse the normal beacon effect duration.")
+                        Component.literal("Ticks of flight after leaving the beacon range."),
+                        Component.literal("Use 0 to reuse the normal beacon effect duration.")
                 )
                 .setSaveConsumer(value -> config.flightLingerTime = value)
                 .build());
-        general.addEntry(entryBuilder.startIntField(Text.literal("Slow Falling Time"), config.slowFallingTime)
+        general.addEntry(entryBuilder.startIntField(Component.literal("Slow Falling Time"), config.slowFallingTime)
                 .setDefaultValue(defaults.slowFallingTime)
                 .setMin(0)
-                .setTooltip(Text.literal("Ticks of slow falling applied after beacon flight expires."))
+                .setTooltip(Component.literal("Seconds of slow falling applied after beacon flight expires."))
                 .setSaveConsumer(value -> config.slowFallingTime = value)
                 .build());
-        general.addEntry(entryBuilder.startSelector(Text.literal("Log Level"), LOG_LEVELS, normalizeLogLevel(config.logLevel))
+        general.addEntry(entryBuilder.startSelector(Component.literal("Log Level"), LOG_LEVELS, normalizeLogLevel(config.logLevel))
                 .setDefaultValue(normalizeLogLevel(defaults.logLevel))
-                .setNameProvider(Text::literal)
-                .setTooltip(Text.literal("This only affects BeaconFlight logging."))
+                .setNameProvider(Component::literal)
+                .setTooltip(Component.literal("This only affects BeaconFlight logging."))
                 .setSaveConsumer(value -> config.logLevel = normalizeLogLevel(value))
                 .build());
 
-        ConfigCategory items = builder.getOrCreateCategory(Text.literal("Equipment Requirements"));
+        ConfigCategory items = builder.getOrCreateCategory(Component.literal("Equipment Requirements"));
         items.addEntry(buildItemField(entryBuilder, "Main Hand Item", config.mainHandItem, defaults.mainHandItem,
                 value -> config.mainHandItem = value,
                 "Require an item in the player's main hand. Leave empty to disable."));
@@ -108,21 +108,21 @@ public final class BeaconFlightClothConfigScreen {
                 value -> config.feetItem = value,
                 "Require an item in the boots slot. Leave empty to disable."));
 
-        ConfigCategory advancements = builder.getOrCreateCategory(Text.literal("Advancement Requirements"));
+        ConfigCategory advancements = builder.getOrCreateCategory(Component.literal("Advancement Requirements"));
         AdvancementChoices advancementChoices = createAdvancementChoices(config);
-        DropdownBoxEntry<String> advancementSearchEntry = entryBuilder.startStringDropdownMenu(Text.literal("Search And Add Advancement"), NO_ADVANCEMENT,
+        DropdownBoxEntry<String> advancementSearchEntry = entryBuilder.startStringDropdownMenu(Component.literal("Search And Add Advancement"), NO_ADVANCEMENT,
                         value -> displayAdvancementOption(value, advancementChoices.labels()))
                 .setSelections(advancementChoices.options())
                 .setSuggestionMode(true)
                 .setDefaultValue(NO_ADVANCEMENT)
                 .setTooltip(
-                        Text.literal("Search by advancement title or id."),
-                        Text.literal("Type or choose an advancement, then press Enter to add it."),
-                        Text.literal("Open this screen while inside a world or server to see the full current list.")
+                        Component.literal("Search by advancement title or id."),
+                        Component.literal("Type or choose an advancement, then press Enter to add it."),
+                        Component.literal("Open this screen while inside a world or server to see the full current list.")
                 )
                 .build();
         advancements.addEntry(new AdvancementRequirementListEntry(
-                Text.literal("Required Advancements"),
+                Component.literal("Required Advancements"),
                 new ArrayList<>(Arrays.asList(safeArray(config.advancementsRequired))),
                 Arrays.asList(safeArray(defaults.advancementsRequired)),
                 advancementChoices.aliases(),
@@ -142,21 +142,21 @@ public final class BeaconFlightClothConfigScreen {
             java.util.function.Consumer<String> saveConsumer,
             String tooltip
     ) {
-        return entryBuilder.startStringDropdownMenu(Text.literal(name), nullableString(currentValue),
+        return entryBuilder.startStringDropdownMenu(Component.literal(name), nullableString(currentValue),
                         BeaconFlightClothConfigScreen::displaySelectableItem)
                 .setSelections(ITEM_OPTIONS)
                 .setSuggestionMode(true)
                 .setDefaultValue(nullableString(defaultValue))
                 .setTooltip(
-                        Text.literal(tooltip),
-                        Text.literal("Search or select an item id such as minecraft:elytra.")
+                        Component.literal(tooltip),
+                        Component.literal("Search or select an item id such as minecraft:elytra.")
                 )
                 .setErrorSupplier(BeaconFlightClothConfigScreen::validateItem)
                 .setSaveConsumer(value -> saveConsumer.accept(normalizeNullable(value)))
                 .build();
     }
 
-    private static Optional<Text> validateItem(String value) {
+    private static Optional<Component> validateItem(String value) {
         String normalized = value == null ? "" : value.trim();
         if (normalized.isEmpty() || normalized.equals(NO_ITEM)) {
             return Optional.empty();
@@ -164,25 +164,25 @@ public final class BeaconFlightClothConfigScreen {
 
         Identifier identifier = Identifier.tryParse(normalized);
         if (identifier == null) {
-            return Optional.of(Text.literal("Invalid identifier format."));
+            return Optional.of(Component.literal("Invalid identifier format."));
         }
 
         Item item = Config.findItem(identifier);
         if (item == null) {
-            return Optional.of(Text.literal("Unknown item id."));
+            return Optional.of(Component.literal("Unknown item id."));
         }
 
         return Optional.empty();
     }
 
-    private static Optional<Text> validateIdentifier(String value, Map<String, String> aliases) {
+    private static Optional<Component> validateIdentifier(String value, Map<String, String> aliases) {
         String normalized = normalizeAdvancementValue(value, aliases);
         if (normalized.isEmpty()) {
             return Optional.empty();
         }
 
         return Identifier.tryParse(normalized) == null
-                ? Optional.of(Text.literal("Invalid identifier format."))
+                ? Optional.of(Component.literal("Invalid identifier format."))
                 : Optional.empty();
     }
 
@@ -239,18 +239,18 @@ public final class BeaconFlightClothConfigScreen {
     }
 
     private static AdvancementChoices createAdvancementChoices(Config config) {
-        Map<String, Text> labels = new LinkedHashMap<>();
+        Map<String, Component> labels = new LinkedHashMap<>();
         Map<String, String> aliases = new LinkedHashMap<>();
-        labels.put(NO_ADVANCEMENT, Text.literal(NO_ADVANCEMENT));
+        labels.put(NO_ADVANCEMENT, Component.literal(NO_ADVANCEMENT));
         aliases.put(NO_ADVANCEMENT, NO_ADVANCEMENT);
 
         collectServerAdvancements(labels, aliases);
 
-        ClientPlayNetworkHandler networkHandler = MinecraftClient.getInstance().getNetworkHandler();
+        ClientPacketListener networkHandler = Minecraft.getInstance().getConnection();
         if (networkHandler != null) {
-            for (PlacedAdvancement advancement : networkHandler.getAdvancementHandler().getManager().getAdvancements()) {
-                String id = advancement.getAdvancementEntry().id().toString();
-                String displayName = advancement.getAdvancement().display()
+            for (AdvancementNode advancement : networkHandler.getAdvancements().getTree().nodes()) {
+                String id = advancement.holder().id().toString();
+                String displayName = advancement.advancement().display()
                         .map(display -> display.getTitle().getString())
                         .orElse(id);
                 addAdvancementChoice(labels, aliases, id, displayName);
@@ -270,14 +270,14 @@ public final class BeaconFlightClothConfigScreen {
         return new AdvancementChoices(options, labels, aliases);
     }
 
-    private static void collectServerAdvancements(Map<String, Text> labels, Map<String, String> aliases) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.getServer() == null) {
+    private static void collectServerAdvancements(Map<String, Component> labels, Map<String, String> aliases) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.getSingleplayerServer() == null) {
             return;
         }
 
-        ServerAdvancementLoader advancementLoader = client.getServer().getAdvancementLoader();
-        for (AdvancementEntry advancement : advancementLoader.getAdvancements()) {
+        ServerAdvancementManager advancementLoader = client.getSingleplayerServer().getAdvancements();
+        for (AdvancementHolder advancement : advancementLoader.getAllAdvancements()) {
             String id = advancement.id().toString();
             String displayName = advancement.value().display()
                     .map(display -> display.getTitle().getString())
@@ -286,39 +286,39 @@ public final class BeaconFlightClothConfigScreen {
         }
     }
 
-    private static void addAdvancementChoice(Map<String, Text> labels, Map<String, String> aliases, String id, String displayName) {
+    private static void addAdvancementChoice(Map<String, Component> labels, Map<String, String> aliases, String id, String displayName) {
         String normalizedDisplayName = displayName == null || displayName.isBlank() ? id : displayName;
-        Text label = normalizedDisplayName.equals(id)
-                ? Text.literal(id)
-                : Text.literal(normalizedDisplayName + " [" + id + "]");
+        Component label = normalizedDisplayName.equals(id)
+                ? Component.literal(id)
+                : Component.literal(normalizedDisplayName + " [" + id + "]");
         labels.putIfAbsent(id, label);
         aliases.putIfAbsent(id, id);
         aliases.putIfAbsent(label.getString(), id);
     }
 
-    private static Text displayAdvancementOption(String value, Map<String, Text> labels) {
+    private static Component displayAdvancementOption(String value, Map<String, Component> labels) {
         if (value == null || value.isBlank()) {
-            return Text.literal(NO_ADVANCEMENT);
+            return Component.literal(NO_ADVANCEMENT);
         }
 
-        return labels.getOrDefault(value, Text.literal(value));
+        return labels.getOrDefault(value, Component.literal(value));
     }
 
     private static List<String> createItemOptions() {
         List<String> values = new ArrayList<>();
         values.add(NO_ITEM);
-        Registries.ITEM.getIds().stream()
+        BuiltInRegistries.ITEM.keySet().stream()
                 .map(Identifier::toString)
                 .sorted(Comparator.naturalOrder())
                 .forEach(values::add);
         return values;
     }
 
-    private static Text displaySelectableItem(String value) {
-        return Text.literal(value == null || value.isBlank() ? NO_ITEM : value);
+    private static Component displaySelectableItem(String value) {
+        return Component.literal(value == null || value.isBlank() ? NO_ITEM : value);
     }
 
-    private record AdvancementChoices(List<String> options, Map<String, Text> labels, Map<String, String> aliases) {
+    private record AdvancementChoices(List<String> options, Map<String, Component> labels, Map<String, String> aliases) {
     }
 
     private static final class AdvancementRequirementListEntry extends StringListListEntry {
@@ -327,20 +327,20 @@ public final class BeaconFlightClothConfigScreen {
         private boolean enterWasDown;
 
         private AdvancementRequirementListEntry(
-                Text fieldName,
+                Component fieldName,
                 List<String> value,
                 List<String> defaultValue,
                 Map<String, String> aliases,
                 DropdownBoxEntry<String> searchEntry,
-                Text resetButtonKey
+                Component resetButtonKey
         ) {
             super(
                     fieldName,
                     value,
                     true,
-                    () -> Optional.of(new Text[]{
-                            Text.literal("Every advancement in this list must be completed before flight is granted."),
-                            Text.literal("Example: minecraft:end/elytra")
+                    () -> Optional.of(new Component[]{
+                            Component.literal("Every advancement in this list must be completed before flight is granted."),
+                            Component.literal("Example: minecraft:end/elytra")
                     }),
                     values -> Config.INSTANCE.advancementsRequired = values.stream()
                             .map(entry -> normalizeAdvancementValue(entry, aliases))
@@ -352,16 +352,16 @@ public final class BeaconFlightClothConfigScreen {
             );
             this.aliases = aliases;
             this.searchEntry = searchEntry;
-            this.setAddTooltip(Text.literal("Add a new advancement requirement."));
-            this.setRemoveTooltip(Text.literal("Remove this advancement requirement."));
+            this.setAddTooltip(Component.literal("Add a new advancement requirement."));
+            this.setRemoveTooltip(Component.literal("Remove this advancement requirement."));
             this.setCreateNewInstance(AdvancementListCell::new);
             this.setCellErrorSupplier(entry -> validateIdentifier(entry, aliases));
         }
 
         @Override
-        public void render(DrawContext context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float delta) {
+        public void extractRenderState(GuiGraphicsExtractor context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float delta) {
             appendPendingSelectionOnEnter();
-            super.render(context, index, y, x, entryWidth, entryHeight, mouseX, mouseY, hovered, delta);
+            super.extractRenderState(context, index, y, x, entryWidth, entryHeight, mouseX, mouseY, hovered, delta);
         }
 
         private void appendPendingSelectionOnEnter() {
@@ -399,8 +399,8 @@ public final class BeaconFlightClothConfigScreen {
         }
 
         private boolean isEnterDown() {
-            MinecraftClient client = MinecraftClient.getInstance();
-            long windowHandle = client.getWindow().getHandle();
+            Minecraft client = Minecraft.getInstance();
+            long windowHandle = client.getWindow().handle();
             return GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_ENTER) == GLFW.GLFW_PRESS
                     || GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_KP_ENTER) == GLFW.GLFW_PRESS;
         }
@@ -409,7 +409,7 @@ public final class BeaconFlightClothConfigScreen {
     private static final class AdvancementListCell extends StringListListEntry.StringListCell {
         private AdvancementListCell(StringListListEntry parent) {
             super("", parent);
-            this.widget.setPlaceholder(Text.literal(ADVANCEMENT_PLACEHOLDER));
+            this.widget.setHint(Component.literal(ADVANCEMENT_PLACEHOLDER));
             this.widget.setSuggestion(ADVANCEMENT_PLACEHOLDER);
         }
     }

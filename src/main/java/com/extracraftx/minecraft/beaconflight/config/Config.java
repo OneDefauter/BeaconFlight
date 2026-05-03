@@ -3,16 +3,14 @@ package com.extracraftx.minecraft.beaconflight.config;
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
-
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import com.extracraftx.minecraft.beaconflight.BeaconFlight;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 import org.apache.logging.log4j.Level;
-
-import net.minecraft.item.Item;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
 
 public class Config{
     public static Config INSTANCE = new Config();
@@ -99,7 +97,7 @@ public class Config{
             advancementsRequired = new String[0];
         advancements = new Identifier[advancementsRequired.length];
         for(int i = 0; i < advancements.length; i++){
-            advancements[i] = Identifier.of(advancementsRequired[i]);
+            advancements[i] = Identifier.parse(advancementsRequired[i]);
         }
         if(mainHandItem != null)
             mainHand = getItem(mainHandItem);
@@ -153,8 +151,8 @@ public class Config{
     }
 
     public static Item findItem(Identifier identifier) {
-        for (Item item : Registries.ITEM) {
-            if (identifier.equals(Registries.ITEM.getId(item))) {
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (identifier.equals(BuiltInRegistries.ITEM.getKey(item))) {
                 return item;
             }
         }
